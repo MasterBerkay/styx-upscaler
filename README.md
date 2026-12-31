@@ -21,8 +21,8 @@ The game has no motion vectors and no jitter, so this ReShade add-on builds them
 - Live quality presets (writes the engine's `GSystemSettings.ScreenPercentage`) and a settings menu in the
   ReShade overlay (Dear ImGui)
 
-Player downloads (bundled with ReShade and OptiScaler) are on
-[Nexus Mods](https://www.nexusmods.com/styxmasterofshadows/mods/9). Companion mod:
+Player downloads (bundled with ReShade and OptiScaler) are under
+[Releases](https://github.com/MasterBerkay/styx-upscaler/releases) and on [Nexus Mods](https://www.nexusmods.com/styxmasterofshadows/mods/9). Companion mod:
 [Styx Engine Fix](https://www.nexusmods.com/styxmasterofshadows/mods/10) ([source](https://github.com/MasterBerkay/styx-engine-fix)) – high FPS without flying ragdolls.
 Sister project for *Styx: Shards of Darkness*: [styx2-upscaler](https://github.com/MasterBerkay/styx2-upscaler).
 
@@ -54,7 +54,7 @@ The add-on uses ReShade 6.x API events on the immediate context:
 
 ## Building
 
-Visual Studio 2022 Build Tools (x64), then `build.bat` → `bin\StyxUpscaler.addon64`.
+Visual Studio 2022 or later with the C++ tools (x64), then `build.bat` → `bin\StyxUpscaler.addon64`.
 
 Put the dependencies in `third_party\` (not part of this repository):
 
@@ -71,18 +71,34 @@ The NGX SDK is licensed by NVIDIA under the NVIDIA RTX SDKs License, which you a
 ## Installing a build
 
 Next to `Binaries\Win64\StyxGame.exe`: ReShade 6.x **with add-on support** as `dxgi.dll`, OptiScaler as
-`winmm.dll` with `Dx11Upscaler=fsr31_12` (or `xess_12` / `dlss`) in `OptiScaler.ini`, the FidelityFX
-DLLs from the OptiScaler release, `StyxUpscaler.addon64` and `dist\StyxUpscaler.ini`.
-Launch the game with `-dx11` and set `MaxMultiSamples=1` in `StyxSystemSettings.ini`.
+**`nvngx.dll`** with `Dx11Upscaler=fsr31_12` (or `xess_12` / `dlss`), `Dxgi=false` and `OverrideNvapiDll=false` in
+`OptiScaler.ini`, the FidelityFX / XeSS DLLs and `D3D12_Optiscaler\` from the OptiScaler release, `StyxUpscaler.addon64`
+and `dist\StyxUpscaler.ini`. Set `MaxMultiSamples=1` in `StyxSystemSettings.ini`.
 Turn off Motion Blur, Depth of Field and Distortion in the game's options: with the default settings the final pass is
 not recognised and the upscaler does not start.
 
-### Linux (Proton)
+The add-on loads `nvngx.dll` itself when the swapchain exists. As a proxy DLL (`winmm.dll`, up to v1.4.0) OptiScaler raises
+the requested feature level from 11_0 to 11_1; under Proton the game's DX11 check then fails and it starts in DX9. Delete
+an old `winmm.dll` when updating.
 
-OptiScaler raises the requested feature level from 11_0 to 11_1. Under Proton the game's DX11 check then fails and it starts
-in DX9. So install OptiScaler as `nvngx.dll` instead of `winmm.dll`, with `Dxgi=false` and `OverrideNvapiDll=false` in
-`OptiScaler.ini`, and add `StyxLinuxLoader.addon64` (`linux/build.sh`, mingw-w64), which loads it after that check.
-Launch options: `PROTON_FSR4_UPGRADE=1 WINEDLLOVERRIDES="dxgi,nvngx,dinput8=n,b" %command% -dx11`
+## Steam launch options
+
+Library → right-click the game → Properties → General → Launch Options.
+
+| System | Launch options |
+|---|---|
+| Windows | `-dx11` |
+| Linux (Proton), with or without Styx Engine Fix | `PROTON_FSR4_UPGRADE=1 WINEDLLOVERRIDES="dxgi,nvngx,dinput8=n,b" %command% -dx11` |
+
+- `WINEDLLOVERRIDES` lets Proton load the mod's DLLs from the game folder.
+- `PROTON_FSR4_UPGRADE=1` is for FSR 4 on Radeon RX 9000 and needs a Proton build that supports it (proton-cachyos,
+  GE-Proton). Leave it out on other GPUs.
+- `PROTON_ENABLE_WAYLAND=1` in front is optional: a native Wayland window.
+
+Tested with proton-cachyos 11.0 on an RX 9070 XT. AMD Anti-Lag 2 is not available under Proton; the frame queue limit is
+used instead.
+
+## Settings
 
 Settings (`StyxUpscaler.ini`): `[Upscaler] Enabled`, `ToggleKey` (with Ctrl+Shift, default Home), `QualityKey` (default PageUp),
 `[Latency] AntiLag2`, `MaxFrameLatency`, `[Debug] DeveloperMode` (debug views, bypass, benchmark, statistics).
