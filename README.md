@@ -74,6 +74,15 @@ Next to `Binaries\Win64\StyxGame.exe`: ReShade 6.x **with add-on support** as `d
 `winmm.dll` with `Dx11Upscaler=fsr31_12` (or `xess_12` / `dlss`) in `OptiScaler.ini`, the FidelityFX
 DLLs from the OptiScaler release, `StyxUpscaler.addon64` and `dist\StyxUpscaler.ini`.
 Launch the game with `-dx11` and set `MaxMultiSamples=1` in `StyxSystemSettings.ini`.
+Turn off Motion Blur, Depth of Field and Distortion in the game's options: with the default settings the final pass is
+not recognised and the upscaler does not start.
+
+### Linux (Proton)
+
+OptiScaler raises the requested feature level from 11_0 to 11_1. Under Proton the game's DX11 check then fails and it starts
+in DX9. So install OptiScaler as `nvngx.dll` instead of `winmm.dll`, with `Dxgi=false` and `OverrideNvapiDll=false` in
+`OptiScaler.ini`, and add `StyxLinuxLoader.addon64` (`linux/build.sh`, mingw-w64), which loads it after that check.
+Launch options: `PROTON_FSR4_UPGRADE=1 WINEDLLOVERRIDES="dxgi,nvngx,dinput8=n,b" %command% -dx11`
 
 Settings (`StyxUpscaler.ini`): `[Upscaler] Enabled`, `ToggleKey` (with Ctrl+Shift, default Home), `QualityKey` (default PageUp),
 `[Latency] AntiLag2`, `MaxFrameLatency`, `[Debug] DeveloperMode` (debug views, bypass, benchmark, statistics).
