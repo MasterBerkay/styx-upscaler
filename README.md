@@ -24,7 +24,7 @@ The game has no motion vectors and no jitter, so this ReShade add-on builds them
 Player downloads (bundled with ReShade and OptiScaler) are under
 [Releases](https://github.com/MasterBerkay/styx-upscaler/releases) and on [Nexus Mods](https://www.nexusmods.com/styxmasterofshadows/mods/9). Companion mod:
 [Styx Engine Fix](https://www.nexusmods.com/styxmasterofshadows/mods/10) ([source](https://github.com/MasterBerkay/styx-engine-fix)) – high FPS without flying ragdolls.
-Sister project for *Styx: Shards of Darkness*: [styx2-upscaler](https://github.com/MasterBerkay/styx2-upscaler).
+Sister project for *Styx: Shards of Darkness*: [Styx 2 Upscaler](https://www.nexusmods.com/styxshardsofdarkness/mods/31) ([source](https://github.com/MasterBerkay/styx2-upscaler)).
 
 ## How it works
 
