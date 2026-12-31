@@ -15,5 +15,5 @@ fxc /nologo /T ps_5_0 /E PSMain /O3 /Vn g_FinalPassPS /Fh obj\final_pass_ps.h sr
 fxc /nologo /T vs_5_0 /E VSMain /O3 /Vn g_MovieVS /Fh obj\movie_vs.h src\shaders\movie.hlsl >nul || exit /b 1
 fxc /nologo /T ps_5_0 /E PSMain /O3 /Vn g_MoviePS /Fh obj\movie_ps.h src\shaders\movie.hlsl >nul || exit /b 1
 cl /nologo /O2 /MT /EHsc /std:c++17 /W3 /DUNICODE /D_UNICODE /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /Ithird_party\reshade\include /Ithird_party\ngx\include /Isrc\imgui /Iobj ^
-   /Foobj\ src\addon.cpp /LD /Febin\StyxUpscaler.addon64 /link /IMPLIB:obj\addon.lib dxguid.lib user32.lib advapi32.lib third_party\ngx\lib\nvsdk_ngx_s.lib || exit /b 1
+   /Foobj\ src\addon.cpp /LD /Febin\StyxUpscaler.addon64 /link /IMPLIB:obj\addon.lib dxguid.lib user32.lib advapi32.lib || exit /b 1
 echo Build OK: %~dp0bin\StyxUpscaler.addon64

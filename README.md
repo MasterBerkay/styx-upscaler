@@ -62,7 +62,9 @@ Put the dependencies in `third_party\` (not part of this repository):
 |---|---|
 | `third_party\reshade\include` | `include` folder of [ReShade 6.8.0](https://github.com/crosire/reshade) (BSD-3) |
 | `third_party\ngx\include` | `include` folder of the [NVIDIA DLSS SDK](https://github.com/NVIDIA/DLSS) |
-| `third_party\ngx\lib\nvsdk_ngx_s.lib` | `lib\Windows_x86_64\x64\nvsdk_ngx_s.lib` of the DLSS SDK |
+
+Only the NGX headers are needed: `src/ngx_direct.inl` calls the NGX functions that OptiScaler exports, so NVIDIA's static
+loader (`nvsdk_ngx_s.lib`) is not linked.
 
 The NGX SDK is licensed by NVIDIA under the NVIDIA RTX SDKs License, which you accept by downloading it.
 
@@ -80,6 +82,6 @@ Settings (`StyxUpscaler.ini`): `[Upscaler] Enabled`, `ToggleKey` (with Ctrl+Shif
 
 MIT (see `LICENSE`) for the code in this repository. `src/ffx_antilag2_dx11.h` is the AMD Anti-Lag 2 SDK
 (MIT, © Advanced Micro Devices, see `src/ffx_antilag2_LICENSE.txt`); `src/imgui/` holds the Dear ImGui 1.92.5
-(docking) headers (MIT, © Omar Cornut, see `src/imgui/LICENSE.txt`). Builds contain object code of the NVIDIA NGX SDK,
-which stays under NVIDIA's license. Styx: Master of Shadows is © Cyanide / Focus Entertainment; no game
+(docking) headers (MIT, © Omar Cornut, see `src/imgui/LICENSE.txt`). Builds use the headers of the NVIDIA NGX SDK,
+which stay under NVIDIA's license. Styx: Master of Shadows is © Cyanide / Focus Entertainment; no game
 files are included. Not affiliated with Cyanide, Focus Entertainment, AMD, NVIDIA or Intel.

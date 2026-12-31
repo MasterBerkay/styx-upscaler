@@ -7,6 +7,7 @@
 #include <nvsdk_ngx.h>
 #include <nvsdk_ngx_helpers.h>
 #include <nvsdk_ngx_helpers_d3d.h>
+#include "ngx_direct.inl"
 #include "final_pass_vs.h"
 #include "final_pass_ps.h"
 
