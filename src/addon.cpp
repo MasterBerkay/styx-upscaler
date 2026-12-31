@@ -45,6 +45,7 @@ static void Log(reshade::log::level level, const char* fmt, ...)
 }
 #define LOGI(...) Log(reshade::log::level::info, __VA_ARGS__)
 #define LOGW(...) Log(reshade::log::level::warning, __VA_ARGS__)
+#define LOGE(...) Log(reshade::log::level::error, __VA_ARGS__)
 
 // Where a vertex shader keeps the view transform (VSOffsetConstants), see ReflectVertexShader.
 struct VsCbInfo {
@@ -403,11 +404,16 @@ static void OnDestroyResourceView(device* dev, resource_view view)
 static void DestroyMotionPass(device* dev);
 static void DestroySkinVelocity(device* dev);
 static void ShutdownUpscaler(device* dev);
+static bool UpscalerOnOtherDevice(device* dev);
 static void ReleaseInputLayoutCache();
 static void ShutdownLatency(device* dev);
 
 static void OnDestroyDevice(device* dev)
 {
+    // OptiScaler and drivers create short-lived helper devices. When one of those goes away nothing of ours may be
+    // released: shutting NGX down with the wrong device can crash inside NVIDIA's driver.
+    if (UpscalerOnOtherDevice(dev))
+        return;
     ShutdownLatency(dev);
     ReleaseInputLayoutCache();
     DestroySubstitutes(dev);
@@ -2557,8 +2563,12 @@ static void OnInitSwapchain(swapchain* sc, bool resize)
     LOGI("swapchain %s: back buffer %ux%u", resize ? "resized" : "created", d.texture.width, d.texture.height);
     // Anti-Lag 2 / frame latency follow the device that presents (the game and OptiScaler also create
     // short-lived helper devices).
-    if (sc->get_device()->get_api() == device_api::d3d11)
+    if (sc->get_device()->get_api() == device_api::d3d11) {
         g_latencyDevice = reinterpret_cast<ID3D11Device*>(sc->get_device()->get_native());
+        // The game has picked its renderer by now, so OptiScaler can no longer influence that choice.
+        if (g_upscalerEnabled)
+            LoadOptiScaler();
+    }
 }
 
 // ---------------------------------------------------------------- settings overlay
@@ -2599,7 +2609,10 @@ static void DrawSettings(effect_runtime*)
         ImGui::TextDisabled("Rendering %ux%u, output %ux%u", g_up.renderWidth, g_up.renderHeight, g_up.outWidth,
                             g_up.outHeight);
     else if (g_upscalerEnabled)
-        ImGui::TextDisabled("Waiting for the first game frame...");
+        ImGui::TextWrapped("%s", g_ngxFaulted || g_up.createFailures >= 5
+                                     ? "Switched off after an error, see ReShade.log and OptiScaler.log."
+                                     : "Waiting for a game frame. If this stays: turn off Motion Blur, Depth of Field and "
+                                       "Distortion in the game's video options.");
 
     g_screenPercentage = FindScreenPercentage();
     if (g_screenPercentage) {

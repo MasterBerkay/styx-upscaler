@@ -1,0 +1,36 @@
+name: build
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get ReShade headers
+        uses: actions/checkout@v4
+        with:
+          repository: crosire/reshade
+          ref: v6.8.0
+          path: third_party/reshade
+          sparse-checkout: include
+      - name: Get NVIDIA NGX headers
+        uses: actions/checkout@v4
+        with:
+          repository: NVIDIA/DLSS
+          ref: v310.9.1
+          path: third_party/ngx
+          sparse-checkout: include
+      - name: Build
+        shell: cmd
+        run: build.bat
+      - uses: actions/upload-artifact@v4
+        with:
+          name: styx-upscaler
+          path: bin/
+          if-no-files-found: error

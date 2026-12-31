@@ -1,7 +1,7 @@
 @echo off
-rem Builds bin\StyxUpscaler.addon64 (ReShade add-on, x64) with the VS 2022 Build Tools.
+rem Builds bin\StyxUpscaler.addon64 (ReShade add-on, x64) with the Visual Studio C++ tools.
 setlocal
-set "VCVARS=%ProgramFiles(x86)%\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars64.bat"
+for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -find VC\Auxiliary\Build\vcvars64.bat`) do set "VCVARS=%%i"
 call "%VCVARS%" >nul || exit /b 1
 cd /d "%~dp0"
 if not exist bin mkdir bin

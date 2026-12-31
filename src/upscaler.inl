@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------- upscaler (NGX / DLSS interface)
-// Included from addon.cpp. At UE3's final pass we evaluate "DLSS" through NVIDIA's NGX API. On this
-// AMD system OptiScaler (installed as winmm.dll) answers those calls and runs FSR 4 (or FSR 3 / XeSS /
+// Included from addon.cpp. At UE3's final pass we evaluate "DLSS" through NVIDIA's NGX API. OptiScaler
+// (installed as nvngx.dll) answers those calls and runs FSR 4 (or FSR 3 / XeSS /
 // real DLSS, selectable in its overlay). The upscaled image then goes through our own copy of UE3's
 // gamma pass; the game's HUD is drawn on top afterwards as usual.
 
@@ -12,6 +12,7 @@
 #include "final_pass_ps.h"
 
 struct Upscaler {
+    device* owner = nullptr;  // the device everything below lives on
     bool initTried = false, available = false;
     NVSDK_NGX_Parameter* params = nullptr;
     NVSDK_NGX_Handle* feature = nullptr;
@@ -21,13 +22,15 @@ struct Upscaler {
     pipeline vs = {0}, ps = {0};
     resource constants = {0};
     bool resetNext = true;
-    unsigned evaluations = 0, failures = 0;
+    unsigned evaluations = 0, failures = 0, createFailures = 0;
 };
 static Upscaler g_up;
 static bool g_upscalerEnabled = true;
 // RCAS in the final pass (live, from the overlay): on/off and strength 0..2 (1 = full RCAS).
 static bool g_sharpenEnabled = true;
 static float g_sharpness = 1.0f;
+
+static bool UpscalerOnOtherDevice(device* dev) { return g_up.owner != nullptr && g_up.owner != dev; }
 
 static void ShutdownUpscaler(device* dev)
 {
@@ -50,6 +53,7 @@ static bool InitUpscaler(device* dev)
     if (g_up.initTried)
         return g_up.available;
     g_up.initTried = true;
+    g_up.owner = dev;
 
     wchar_t dir[MAX_PATH];
     GetModuleFileNameW(nullptr, dir, MAX_PATH);
@@ -58,7 +62,7 @@ static bool InitUpscaler(device* dev)
     auto* d3d = reinterpret_cast<ID3D11Device*>(dev->get_native());
     NVSDK_NGX_Result r = NVSDK_NGX_D3D11_Init(0x5354595855ull, dir, d3d);
     if (NVSDK_NGX_FAILED(r)) {
-        LOGW("upscaler: NVSDK_NGX_D3D11_Init failed (0x%08x) - is OptiScaler installed as winmm.dll?", (unsigned)r);
+        LOGW("upscaler: NVSDK_NGX_D3D11_Init failed (0x%08x) - is OptiScaler (nvngx.dll) next to the game exe?", (unsigned)r);
         return false;
     }
     r = NVSDK_NGX_D3D11_GetCapabilityParameters(&g_up.params);
@@ -125,6 +129,7 @@ static bool EnsureUpscalerFeature(command_list* cmd, uint32_t rw, uint32_t rh, u
     auto* ctx = reinterpret_cast<ID3D11DeviceContext*>(cmd->get_native());
     NVSDK_NGX_Result r = NGX_D3D11_CREATE_DLSS_EXT(ctx, &g_up.feature, g_up.params, &cp);
     if (NVSDK_NGX_FAILED(r) || !g_up.feature) {
+        ++g_up.createFailures;
         LOGW("upscaler: create feature %ux%u -> %ux%u failed (0x%08x)", rw, rh, ow, oh, (unsigned)r);
         g_up.feature = nullptr;
         return false;
@@ -145,7 +150,7 @@ static bool EnsureUpscalerFeature(command_list* cmd, uint32_t rw, uint32_t rh, u
 static bool RunUpscalerAndFinalPass(command_list* cmd, BindState& s, resource sceneColor, resource depth,
                                     const Camera& cur)
 {
-    if (!g_upscalerEnabled)
+    if (!g_upscalerEnabled || g_ngxFaulted || g_up.createFailures >= 5)
         return false;
     device* dev = cmd->get_device();
     if (!InitUpscaler(dev))
